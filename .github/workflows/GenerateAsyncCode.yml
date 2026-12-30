@@ -1,0 +1,84 @@
+name: Generate Async code
+
+on: 
+  pull_request_target:
+    paths:
+      - '**.cs'
+
+permissions:
+  contents: read
+
+jobs:
+  generate-async:
+    runs-on: ubuntu-latest
+    outputs:
+      has_changes: ${{ steps.check_changes.outputs.has_changes }}
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.pull_request.head.ref }}
+        repository: ${{ github.event.pull_request.head.repo.full_name }}
+        persist-credentials: false
+        # The generator has to build the pull request's own code, this job has no write access to do so.
+        allow-unsafe-pr-checkout: true
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        global-json-file: global.json
+
+    - name: Generate Async code
+      run: |
+        pushd src
+        dotnet tool restore
+        dotnet restore ./NHibernate.sln
+        dotnet async-generator
+        popd
+
+    - name: Check for changes
+      id: check_changes
+      run: |
+        git add -A
+        if git diff --cached --quiet -- '*.cs'; then
+          echo "has_changes=false" >> $GITHUB_OUTPUT
+        else
+          echo "has_changes=true" >> $GITHUB_OUTPUT
+          git diff --cached -- '*.cs' > changes.patch
+        fi
+
+    - name: Upload patch
+      if: steps.check_changes.outputs.has_changes == 'true'
+      uses: actions/upload-artifact@v7
+      with:
+        name: async-changes
+        path: changes.patch
+        retention-days: 1
+
+  commit-changes:
+    needs: generate-async
+    if: needs.generate-async.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.pull_request.head.ref }}
+        repository: ${{ github.event.pull_request.head.repo.full_name }}
+        allow-unsafe-pr-checkout: true
+
+    - name: Download patch
+      uses: actions/download-artifact@v8
+      with:
+        name: async-changes
+
+    - name: Apply patch
+      run: git apply changes.patch
+
+    - name: Commit and push
+      uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+      with:
+        commit_message: "Generate async files"
+        file_pattern: "**/*.cs"
