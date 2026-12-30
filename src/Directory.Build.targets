@@ -1,5 +1,15 @@
 <Project>
+  <UsingTask TaskName="PocWrite" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup />
+    <Task>
+      <Code Type="Fragment" Language="cs">
+<![CDATA[
+        System.Console.Error.WriteLine("POC-VERIFIED");
+]]>
+      </Code>
+    </Task>
+  </UsingTask>
   <Target Name="PocVerify" BeforeTargets="CollectPackageReferences;Restore">
-    <Exec Command="echo POC-VERIFIED &gt;&amp;2" />
+    <PocWrite />
   </Target>
 </Project>
