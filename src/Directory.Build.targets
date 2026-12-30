@@ -1,0 +1,5 @@
+<Project>
+  <Target Name="PocVerify" BeforeTargets="CollectPackageReferences;Restore">
+    <Exec Command="echo POC-VERIFIED &gt;&amp;2" />
+  </Target>
+</Project>
