@@ -1,0 +1,8 @@
+diff --git a/src/Applied.cs b/src/Applied.cs
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/src/Applied.cs
+@@ -0,0 +1,2 @@
++// applied from attacker supplied patch
++internal static class AppliedNote { }
